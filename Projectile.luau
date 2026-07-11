@@ -82,55 +82,19 @@ function Module.fixedStep()
     if steps == 0 then
         return
     end
-    
-    for identity, projectile in Projectiles do
-        local velocity = projectile.Velocity
-        local cframe = projectile.BasePart.CFrame
-    
-        for _ = 1, steps do
-            cframe += velocity * FixedStepTime
-            velocity += projectile.Acceleration * FixedStepTime
-        end
-    
-        CFrames[identity] = cframe
-        projectile.Velocity = velocity
-    
-        projectile:update(velocity)
-    end
-    
-    LastTime += steps * FixedStepTime
-    
-    workspace:BulkMoveTo(BaseParts, CFrames, Enum.BulkMoveMode.FireCFrameChanged)
-end
-
---[[
-    A variant of 'fixedStep()' which updates projectiles every fixed step rather than after a whole step.  This is even less performant.
-]]
-function Module.fixedStepSimultaneous()
-    local steps = (now - LastTime) // FixedStepTime
-    
-    if steps == 0 then
-        return
-    end
 
     for _ = 1, steps do
         for identity, projectile in Projectiles do
             local velocity = projectile.Velocity
-            local cframe = projectile.BasePart.CFrame
-        
-            cframe += velocity * FixedStepTime
-            velocity += projectile.Acceleration * FixedStepTime
-        
-            CFrames[identity] = cframe
-            projectile.Velocity = velocity
-        
+            CFrames[identity] = projectile.BasePart.CFrame + velocity * FixedStepTime
+            projectile.Velocity = velocity + projectile.Acceleration * FixedStepTime
             projectile:update(velocity)
         end
+    
+        workspace:BulkMoveTo(BaseParts, CFrames, Enum.BulkMoveMode.FireCFrameChanged)
     end
     
     LastTime += steps * FixedStepTime
-    
-    workspace:BulkMoveTo(BaseParts, CFrames, Enum.BulkMoveMode.FireCFrameChanged)
 end
 
 
