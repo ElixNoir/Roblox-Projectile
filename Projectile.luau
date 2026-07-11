@@ -77,29 +77,29 @@ end
     A more accurate variant of 'step()', but also less performant.
 ]]
 function Module.fixedStep()
-    local now = os_clock()
-
-    if now - LastStep < FixedStepTime then
+    local steps = (now - LastStep) // FixedStepTime
+    
+    if steps == 0 then
         return
     end
-  
-    for identity, projectile in Projectiles do
-        local velocity = self.Velocity
-        local cframe: CFrame = self.BasePart.CFrame
     
-        for _ in LastStep, now, FixedStepTime do
-            cframe = basePart.CFrame + velocity * FixedStepTime
-            velocity += self.Acceleration * FixedStepTime
+    for identity, projectile in Projectiles do
+        local velocity = projectile.Velocity
+        local cframe = projectile.BasePart.CFrame
+    
+        for _ = 1, steps do
+            cframe += velocity * FixedStepTime
+            velocity += projectile.Acceleration * FixedStepTime
         end
-
+    
         CFrames[identity] = cframe
-        self.Velocity = velocity
-        
+        projectile.Velocity = velocity
+    
         projectile:update(velocity)
     end
-
-    LastStep = now
-  
+    
+    LastStep += steps * FixedStepTime
+    
     workspace:BulkMoveTo(BaseParts, CFrames, Enum.BulkMoveMode.FireCFrameChanged)
 end
 
