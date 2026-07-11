@@ -35,7 +35,7 @@ local BaseParts: {BasePart} = table.create(FreeTop)
 local CFrames: {CFrame} = table.create(FreeTop)
 
 local FixedStepTime = 1 / 60 -- The smaller the fixed step, the less performant yet more accurate
-local LastStep = os_clock()
+local LastTime = os_clock()
 
 do
     local cframe = CFrame.new()
@@ -60,8 +60,8 @@ end
 
 function Module.step()
     local now = os_clock()
-    local deltaTime = now - LastStep
-    LastStep = now
+    local deltaTime = now - LastTime
+    LastTime = now
   
     for identity, projectile in Projectiles do
         local velocity = self.Velocity
@@ -77,7 +77,7 @@ end
     A more accurate variant of 'step()', but also less performant.
 ]]
 function Module.fixedStep()
-    local steps = (now - LastStep) // FixedStepTime
+    local steps = (now - LastTime) // FixedStepTime
     
     if steps == 0 then
         return
@@ -98,7 +98,37 @@ function Module.fixedStep()
         projectile:update(velocity)
     end
     
-    LastStep += steps * FixedStepTime
+    LastTime += steps * FixedStepTime
+    
+    workspace:BulkMoveTo(BaseParts, CFrames, Enum.BulkMoveMode.FireCFrameChanged)
+end
+
+--[[
+    A variant of 'fixedStep()' which updates projectiles every fixed step rather than after a whole step.  This is even less performant.
+]]
+function Module.fixedStepSimultaneous()
+    local steps = (now - LastTime) // FixedStepTime
+    
+    if steps == 0 then
+        return
+    end
+
+    for _ = 1, steps do
+        for identity, projectile in Projectiles do
+            local velocity = projectile.Velocity
+            local cframe = projectile.BasePart.CFrame
+        
+            cframe += velocity * FixedStepTime
+            velocity += projectile.Acceleration * FixedStepTime
+        
+            CFrames[identity] = cframe
+            projectile.Velocity = velocity
+        
+            projectile:update(velocity)
+        end
+    end
+    
+    LastTime += steps * FixedStepTime
     
     workspace:BulkMoveTo(BaseParts, CFrames, Enum.BulkMoveMode.FireCFrameChanged)
 end
